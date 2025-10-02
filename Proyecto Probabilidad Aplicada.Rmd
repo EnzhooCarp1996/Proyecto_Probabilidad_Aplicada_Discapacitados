@@ -1,0 +1,65 @@
+---
+title: "Proyecto Discapacidades 2018"
+author: "Enzo y Ricardo"
+date: "2025-09-25"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+
+
+
+# Instalar y cargar paquete si no lo tenés
+```{r pressure,warning=FALSE, cache=FALSE, message=FALSE}
+library(readr)
+library(ggplot2)
+```
+
+
+# Importar CSV
+```{r}
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+head(datos)
+```
+
+```{r}
+# Ejemplo: gráfico de barras con la cantidad de registros por grupo de edad
+ggplot(datos, aes(x = edad_grandes_grupos)) +
+  geom_bar(fill = "steelblue") +
+  theme_minimal() +
+  labs(
+    title = "Distribución por grupos de edad",
+    x = "Grupo de edad",
+    y = "Cantidad de personas"
+  )
+
+```
+```{r}
+ggplot(datos, aes(x = tipo_hogar, y = as.numeric(edad_agrupada))) +
+  geom_boxplot(fill = "lightblue", color = "darkblue") +
+  theme_minimal() +
+  labs(
+    title = "Distribución de la edad según tipo de hogar",
+    x = "Tipo de hogar",
+    y = "Edad"
+  )
+```
+```{r}
+# Convertimos a factor para que ggplot lo interprete como categoría
+datos_filtrados <- na.omit(datos[, c("hogar_dificultad", "tipo_dificultad")])
+
+ggplot(datos_filtrados, aes(x = factor(hogar_dificultad), fill = factor(tipo_dificultad))) +
+  geom_bar(position = "dodge") +
+  theme_minimal() +
+  labs(
+    title = "Distribución de tipos de dificultades por hogares",
+    x = "Tipo de hogar con dificultad",
+    y = "Cantidad de registros",
+    fill = "Tipo de dificultad"
+  )
+```
