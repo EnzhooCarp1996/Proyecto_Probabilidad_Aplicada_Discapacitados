@@ -1,6 +1,6 @@
 ---
 title: "Proyecto Discapacidades 2018"
-author: "Enzo y Ricardo"
+author: "Enzo, Matias y Ricardo"
 date: "2025-09-25"
 output: html_document
 ---
@@ -9,7 +9,11 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+## Introducción
 
+El presente trabajo tiene como objetivo analizar y presentar información proveniente de una base de datos de la **Administración Nacional de la Seguridad Social (ANSES)** relacionada con personas con discapacidad. Este estudio busca ofrecer una visión general sobre la población con discapacidad registrada en el sistema, así como los distintos beneficios, pensiones y programas sociales que administra el organismo.
+
+La base de datos constituye una herramienta fundamental para comprender la situación actual de las personas con discapacidad en Argentina, permitiendo identificar patrones, necesidades y posibles áreas de mejora en las políticas públicas. A través de su análisis, se pretende aportar información relevante que contribuya al diseño de estrategias más inclusivas y equitativas, orientadas a garantizar el ejercicio pleno de los derechos de este grupo social.
 
 
 
@@ -18,42 +22,53 @@ knitr::opts_chunk$set(echo = TRUE)
 ```{r pressure,warning=FALSE, cache=FALSE, message=FALSE}
 library(readr)
 library(ggplot2)
+library(dplyr)
+
 ```
 
 
 # Importar CSV
 ```{r}
-datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
 head(datos)
 ```
 
-```{r}
-# Ejemplo: gráfico de barras con la cantidad de registros por grupo de edad
-ggplot(datos, aes(x = edad_grandes_grupos)) +
-  geom_bar(fill = "steelblue") +
-  theme_minimal() +
-  labs(
-    title = "Distribución por grupos de edad",
-    x = "Grupo de edad",
-    y = "Cantidad de personas"
-  )
 
-```
+
+
 ```{r}
-ggplot(datos, aes(x = tipo_hogar, y = as.numeric(edad_agrupada))) +
-  geom_boxplot(fill = "lightblue", color = "darkblue") +
-  theme_minimal() +
-  labs(
-    title = "Distribución de la edad según tipo de hogar",
-    x = "Tipo de hogar",
-    y = "Edad"
-  )
-```
-```{r}
-# Convertimos a factor para que ggplot lo interprete como categoría
+
+# Cargar librería
+library(ggplot2)
+
+# Filtrar datos y quitar NAs
 datos_filtrados <- na.omit(datos[, c("hogar_dificultad", "tipo_dificultad")])
 
-ggplot(datos_filtrados, aes(x = factor(hogar_dificultad), fill = factor(tipo_dificultad))) +
+# Reemplazar los números de tipo_dificultad por sus descripciones
+datos_filtrados$tipo_dificultad <- factor(
+  datos_filtrados$tipo_dificultad,
+  levels = 1:9,
+  labels = c(
+    "Solo motora",
+    "Solo visual",
+    "Solo auditiva",
+    "Solo mental-cognitiva",
+    "Solo del cuidado de sí",
+    "Solo del habla y la comunicación",
+    "Dos dificultades",
+    "Tres dificultades o más",
+    "Solo certificado"
+  )
+)
+
+# (Opcional) si querés que el eje X tenga nombres de tipo de hogar más claros
+datos_filtrados$hogar_dificultad <- factor(
+  datos_filtrados$hogar_dificultad
+  # Si tenés etiquetas, podés poner levels y labels aquí
+)
+
+# Generar gráfico de barras
+ggplot(datos_filtrados, aes(x = factor(hogar_dificultad), fill = tipo_dificultad)) +
   geom_bar(position = "dodge") +
   theme_minimal() +
   labs(
@@ -62,4 +77,870 @@ ggplot(datos_filtrados, aes(x = factor(hogar_dificultad), fill = factor(tipo_dif
     y = "Cantidad de registros",
     fill = "Tipo de dificultad"
   )
+
+```
+
+```{r}
+
+
+# Filtrar solo los registros donde tipo_hogar == 2
+datos_filtrados <- datos[datos$tipo_hogar == 2, ]
+
+# Eliminar filas donde tipo_dificultad esté vacío o NA
+datos_filtrados <- datos_filtrados[datos_filtrados$tipo_dificultad != "" & !is.na(datos_filtrados$tipo_dificultad), ]
+
+# Convertir tipo_dificultad en factor con nombres
+datos_filtrados$tipo_dificultad <- factor(
+  datos_filtrados$tipo_dificultad,
+  levels = 1:9,
+  labels = c(
+    "Solo motora",
+    "Solo visual",
+    "Solo auditiva",
+    "Solo mental-cognitiva",
+    "Solo del cuidado de sí",
+    "Solo del habla y la comunicación",
+    "Dos dificultades",
+    "Tres dificultades o más",
+    "Solo certificado"
+  )
+)
+
+# Definir colores para cada tipo de dificultad
+colores <- c(
+  "Solo motora" = "#1f77b4",
+  "Solo visual" = "#ff7f0e",
+  "Solo auditiva" = "#2ca02c",
+  "Solo mental-cognitiva" = "#d62728",
+  "Solo del cuidado de sí" = "#9467bd",
+  "Solo del habla y la comunicación" = "#8c564b",
+  "Dos dificultades" = "#e377c2",
+  "Tres dificultades o más" = "#7f7f7f",
+  "Solo certificado" = "#bcbd22"
+)
+
+# Generar gráfico de barras con colores por tipo de dificultad
+ggplot(datos_filtrados, aes(x = tipo_dificultad, fill = tipo_dificultad)) +
+  geom_bar() +
+  scale_fill_manual(values = colores) +
+  theme_minimal(base_size = 14) +
+  labs(
+    title = "Tipos de dificultad en hogares multipersonales familiar nuclear ",
+    x = "Tipo de dificultad",
+    y = "Cantidad de registros",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+#Hogar multipersonal familiar nuclear
+# HOGAR   1 = Hogar unipersonal
+# 🔹 Filtrar registros donde tipo_hogar == 1
+datos_filtrados <- datos %>%
+  filter(tipo_hogar == 1) %>%
+  filter(tipo_dificultad != "" & !is.na(tipo_dificultad)) %>%
+  mutate(
+    tipo_dificultad = factor(
+      tipo_dificultad,
+      levels = 1:9,
+      labels = c(
+        "Solo motora",
+        "Solo visual",
+        "Solo auditiva",
+        "Solo mental-cognitiva",
+        "Solo del cuidado de sí",
+        "Solo del habla y la comunicación",
+        "Dos dificultades",
+        "Tres dificultades o más",
+        "Solo certificado"
+      )
+    )
+  )
+
+# 🔹 Contar cantidad por tipo de dificultad
+conteo <- datos_filtrados %>%
+  group_by(tipo_dificultad) %>%
+  summarise(Cantidad = n(), .groups="drop") %>%
+  arrange(desc(Cantidad))
+
+# 🔹 Definir colores
+colores <- c(
+  "Solo motora" = "#1a37c4",
+  "Solo visual" = "#faf10e",
+  "Solo auditiva" = "#2da02c",
+  "Solo mental-cognitiva" = "#3ff728",
+  "Solo del cuidado de sí" = "#943442",
+  "Solo del habla y la comunicación" = "#fc564b",
+  "Dos dificultades" = "#e347d2",
+  "Tres dificultades o más" = "#1f7f7f",
+  "Solo certificado" = "#bcbd12"
+)
+
+# 🔹 Gráfico de dona LIMPIO y elegante
+ggplot(conteo, aes(x = 2, y = Cantidad, fill = tipo_dificultad)) +
+  geom_bar(stat = "identity", color = "white", width = 1) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +  # 🔹 Volvemos al límite normal
+  scale_fill_manual(values = colores) +
+  theme_void() +
+  labs(
+    title = "Hogar unipersonal",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    legend.position = "right"
+  )
+```
+
+
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+#Hogar multipersonal familiar nuclear
+# 🔹 Filtrar registros donde tipo_hogar == 2
+datos_filtrados <- datos %>%
+  filter(tipo_hogar == 2) %>%
+  filter(tipo_dificultad != "" & !is.na(tipo_dificultad)) %>%
+  mutate(
+    tipo_dificultad = factor(
+      tipo_dificultad,
+      levels = 1:9,
+      labels = c(
+        "Solo motora",
+        "Solo visual",
+        "Solo auditiva",
+        "Solo mental-cognitiva",
+        "Solo del cuidado de sí",
+        "Solo del habla y la comunicación",
+        "Dos dificultades",
+        "Tres dificultades o más",
+        "Solo certificado"
+      )
+    )
+  )
+
+# 🔹 Contar cantidad por tipo de dificultad
+conteo <- datos_filtrados %>%
+  group_by(tipo_dificultad) %>%
+  summarise(Cantidad = n(), .groups="drop") %>%
+  arrange(desc(Cantidad))
+
+# 🔹 Definir colores
+colores <- c(
+  "Solo motora" = "#1a37c4",
+  "Solo visual" = "#faf10e",
+  "Solo auditiva" = "#2da02c",
+  "Solo mental-cognitiva" = "#3ff728",
+  "Solo del cuidado de sí" = "#943442",
+  "Solo del habla y la comunicación" = "#fc564b",
+  "Dos dificultades" = "#e347d2",
+  "Tres dificultades o más" = "#1f7f7f",
+  "Solo certificado" = "#bcbd12"
+)
+
+# 🔹 Gráfico de dona LIMPIO y elegante
+ggplot(conteo, aes(x = 2, y = Cantidad, fill = tipo_dificultad)) +
+  geom_bar(stat = "identity", color = "white", width = 1) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +  # 🔹 Volvemos al límite normal
+  scale_fill_manual(values = colores) +
+  theme_void() +
+  labs(
+    title = "Hogar multipersonal familiar nuclear",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    legend.position = "right"
+  )
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+# 🔹 Filtrar registros donde tipo_hogar == 3
+datos_filtrados <- datos %>%
+  filter(tipo_hogar == 3) %>%
+  filter(tipo_dificultad != "" & !is.na(tipo_dificultad)) %>%
+  mutate(
+    tipo_dificultad = factor(
+      tipo_dificultad,
+      levels = 1:9,
+      labels = c(
+        "Solo motora",
+        "Solo visual",
+        "Solo auditiva",
+        "Solo mental-cognitiva",
+        "Solo del cuidado de sí",
+        "Solo del habla y la comunicación",
+        "Dos dificultades",
+        "Tres dificultades o más",
+        "Solo certificado"
+      )
+    )
+  )
+
+# 🔹 Contar cantidad por tipo de dificultad
+conteo <- datos_filtrados %>%
+  group_by(tipo_dificultad) %>%
+  summarise(Cantidad = n(), .groups="drop") %>%
+  arrange(desc(Cantidad))
+
+# 🔹 Definir colores
+colores <- c(
+  "Solo motora" = "#1a37c4",
+  "Solo visual" = "#faf10e",
+  "Solo auditiva" = "#2da02c",
+  "Solo mental-cognitiva" = "#3ff728",
+  "Solo del cuidado de sí" = "#943442",
+  "Solo del habla y la comunicación" = "#fc564b",
+  "Dos dificultades" = "#e347d2",
+  "Tres dificultades o más" = "#1f7f7f",
+  "Solo certificado" = "#bcbd12"
+)
+
+# 🔹 Gráfico de dona LIMPIO y elegante
+ggplot(conteo, aes(x = 2, y = Cantidad, fill = tipo_dificultad)) +
+  geom_bar(stat = "identity", color = "white", width = 1) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +  # 🔹 Volvemos al límite normal
+  scale_fill_manual(values = colores) +
+  theme_void() +
+  labs(
+    title = "Hogar multipersonal familiar extendido",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    legend.position = "right"
+  )
+```
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+# 🔹 Filtrar registros donde tipo_hogar == 4
+# 4 = Hogar multipersonal familiar compuesto
+
+datos_filtrados <- datos %>%
+  filter(tipo_hogar == 4) %>%
+  filter(tipo_dificultad != "" & !is.na(tipo_dificultad)) %>%
+  mutate(
+    tipo_dificultad = factor(
+      tipo_dificultad,
+      levels = 1:9,
+      labels = c(
+        "Solo motora",
+        "Solo visual",
+        "Solo auditiva",
+        "Solo mental-cognitiva",
+        "Solo del cuidado de sí",
+        "Solo del habla y la comunicación",
+        "Dos dificultades",
+        "Tres dificultades o más",
+        "Solo certificado"
+      )
+    )
+  )
+
+# 🔹 Contar cantidad por tipo de dificultad
+conteo <- datos_filtrados %>%
+  group_by(tipo_dificultad) %>%
+  summarise(Cantidad = n(), .groups="drop") %>%
+  arrange(desc(Cantidad))
+
+# 🔹 Definir colores
+colores <- c(
+  "Solo motora" = "#1a37c4",
+  "Solo visual" = "#faf10e",
+  "Solo auditiva" = "#2da02c",
+  "Solo mental-cognitiva" = "#3ff728",
+  "Solo del cuidado de sí" = "#943442",
+  "Solo del habla y la comunicación" = "#fc564b",
+  "Dos dificultades" = "#e347d2",
+  "Tres dificultades o más" = "#1f7f7f",
+  "Solo certificado" = "#bcbd12"
+)
+
+# 🔹 Gráfico de dona LIMPIO y elegante
+ggplot(conteo, aes(x = 2, y = Cantidad, fill = tipo_dificultad)) +
+  geom_bar(stat = "identity", color = "white", width = 1) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +  # 🔹 Volvemos al límite normal
+  scale_fill_manual(values = colores) +
+  theme_void() +
+  labs(
+    title = "Hogar multipersonal familiar compuesto",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    legend.position = "right"
+  )
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+# 🔹 Filtrar registros donde tipo_hogar == 5
+# 5 = Hogar multipersonal no familiar (jefes y otros no familiares)
+
+datos_filtrados <- datos %>%
+  filter(tipo_hogar == 5) %>%
+  filter(tipo_dificultad != "" & !is.na(tipo_dificultad)) %>%
+  mutate(
+    tipo_dificultad = factor(
+      tipo_dificultad,
+      levels = 1:9,
+      labels = c(
+        "Solo motora",
+        "Solo visual",
+        "Solo auditiva",
+        "Solo mental-cognitiva",
+        "Solo del cuidado de sí",
+        "Solo del habla y la comunicación",
+        "Dos dificultades",
+        "Tres dificultades o más",
+        "Solo certificado"
+      )
+    )
+  )
+
+# 🔹 Contar cantidad por tipo de dificultad
+conteo <- datos_filtrados %>%
+  group_by(tipo_dificultad) %>%
+  summarise(Cantidad = n(), .groups="drop") %>%
+  arrange(desc(Cantidad))
+
+# 🔹 Definir colores
+colores <- c(
+  "Solo motora" = "#1a37c4",
+  "Solo visual" = "#faf10e",
+  "Solo auditiva" = "#2da02c",
+  "Solo mental-cognitiva" = "#3ff728",
+  "Solo del cuidado de sí" = "#943442",
+  "Solo del habla y la comunicación" = "#fc564b",
+  "Dos dificultades" = "#e347d2",
+  "Tres dificultades o más" = "#1f7f7f",
+  "Solo certificado" = "#bcbd12"
+)
+
+# 🔹 Gráfico de dona LIMPIO y elegante
+ggplot(conteo, aes(x = 2, y = Cantidad, fill = tipo_dificultad)) +
+  geom_bar(stat = "identity", color = "white", width = 1) +
+  coord_polar(theta = "y") +
+  xlim(0.5, 2.5) +  # 🔹 Volvemos al límite normal
+  scale_fill_manual(values = colores) +
+  theme_void() +
+  labs(
+    title = "Hogar multipersonal no familiar (jefes y otros no familiares)",
+    fill = "Tipo de dificultad"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+    legend.position = "right"
+  )
+```
+
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(readr)
+library(tidyr)
+library(viridis)
+
+# Cargar datos
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+# Filtrar mayores de 14 años y quitar NA en Estado_ocup
+datos_mayores14 <- datos %>%
+  filter(edad_agrupada %in% c(3,4,5)) %>%
+  filter(!is.na(Estado_ocup)) %>%
+  mutate(
+    Estado_ocup = factor(Estado_ocup,
+                         levels = c(2,1,3),  # Reordenamos: Desocupado, Ocupado, Inactivo
+                         labels = c("Desocupado","Ocupado","Inactivo")),
+    Edad = factor(edad_agrupada,
+                  levels = c(3,4,5),
+                  labels = c("14 a 39 años","40 a 64 años","65 años y más"))
+  )
+
+# Contar cantidad por Estado_ocup y grupo de edad
+conteo_ocup <- datos_mayores14 %>%
+  group_by(Edad, Estado_ocup) %>%
+  summarise(Conteo = n(), .groups="drop") %>%
+  arrange(Edad, factor(Estado_ocup, levels=c("Desocupado","Ocupado","Inactivo")))
+
+# Gráfico de barras con colores modernos
+ggplot(conteo_ocup, aes(x=Edad, y=Conteo, fill=Estado_ocup)) +
+  geom_bar(stat="identity", position=position_dodge(width=0.8), alpha=0.9) +
+  geom_text(aes(label=Conteo), position=position_dodge(width=0.8), vjust=-0.5, size=4) +
+  scale_fill_viridis_d(option="plasma") +  # colores llamativos
+  theme_minimal() +
+  labs(title="Estado de Ocupación por grupo de edad (mayores de 14 años)",
+       x="Grupo de Edad", y="Cantidad de Personas", fill="Estado de Ocupación") +
+  theme(axis.text=element_text(size=12), axis.title=element_text(size=14),
+        legend.title=element_text(size=12), legend.text=element_text(size=10))
+
+
+```
+
+```{r}
+library(fmsb)
+library(dplyr)
+library(readr)
+
+# Cargar datos
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+# Filtrar mayores de 14 años y quitar NA en PC26
+datos_PC26 <- datos %>%
+  filter(!is.na(PC26)) %>%
+  filter(edad_agrupada %in% c(3,4,5))  # mayores de 14
+
+# Contar cantidad por cada motivo
+conteo_PC26 <- datos_PC26 %>%
+  group_by(PC26) %>%
+  summarise(Conteo = n(), .groups="drop") %>%
+  arrange(PC26)
+
+# Números y significados
+numeros <- as.character(1:9)
+significados <- c(
+  "Buscó mucho tiempo y no consiguió/se cansó de buscar trabajo",
+  "Cree que no va a conseguir trabajo a causa de la dificultad",
+  "Problemas de accesibilidad en la vía pública, transporte, edificios, etc.",
+  "Es estudiante",
+  "Se dedica al cuidado del hogar",
+  "Tiene una pensión por dificultad/invalidez y no quiere perder los beneficios",
+  "Es jubilada(o) o pensionada(o)",
+  "No quiere/no necesita trabajar",
+  "Otro motivo"
+)
+
+# Preparar datos para fmsb
+max_vals <- data.frame(matrix(rep(max(conteo_PC26$Conteo), 9), nrow=1))
+min_vals <- data.frame(matrix(rep(0, 9), nrow=1))
+colnames(max_vals) <- colnames(min_vals) <- numeros
+data_vals <- as.data.frame(t(conteo_PC26$Conteo))
+colnames(data_vals) <- numeros
+rownames(data_vals) <- "Cantidad"
+radar_data <- rbind(max_vals, min_vals, data_vals)
+rownames(radar_data)[1:2] <- c("max","min")
+
+# Colores
+color_line <- "steelblue"
+color_fill <- rgb(70,130,180, maxColorValue = 255, alpha = 100)
+
+# Dividir el dispositivo gráfico en 2 columnas: izquierda radar, derecha leyenda
+par(mfrow=c(1,2), mar=c(5,5,4,1))
+
+# Radar chart
+radarchart(radar_data,
+           pcol=color_line, pfcol=color_fill, plwd=2, plty=1,
+           cglcol="grey", cglty=1, axislabcol="grey",
+           caxislabels = seq(0, max(conteo_PC26$Conteo), by=500),
+           cglwd=0.8, vlcex=1,
+           title="Motivo principal por el que no busco trabajo")
+
+# Cantidades sobre los puntos
+num_axes <- ncol(radar_data)
+angles <- seq(0, 2*pi, length.out = num_axes + 1)[-1]
+vals <- as.numeric(data_vals[1,])
+for(i in 1:length(vals)){
+  x <- vals[i] * sin(angles[i])
+  y <- vals[i] * cos(angles[i])
+  text(x, y, labels=vals[i], cex=0.8, col=color_line, font=2)
+}
+
+# Leyenda en el panel derecho
+par(mar=c(0,0,0,0))
+plot.new()
+text(x=0, y=seq(0.9,0.1,length.out=9),
+     labels=paste(numeros,"=",significados), adj=0, cex=0.7)
+
+```
+
+```{r grafico_radial, fig.width=8, fig.height=8}
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(scales) 
+
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+grupos_edad_incluidos <- c(2, 3, 4, 5)
+
+datos_preparados <- datos %>%
+  filter(edad_agrupada %in% grupos_edad_incluidos) %>%
+  filter(edad_inicio != 999) %>% 
+  
+  group_by(edad_agrupada, edad_inicio) %>%
+  summarise(
+    value = n(), 
+    .groups = 'drop'
+  ) %>%
+  
+  mutate(
+    group = case_when(
+      edad_agrupada == 2 ~ "A", 
+      edad_agrupada == 3 ~ "B", 
+      edad_agrupada == 4 ~ "C", 
+      edad_agrupada == 5 ~ "D"
+    ),
+    individual = as.character(edad_inicio),
+    group = factor(group, levels = c("A", "B", "C", "D")) 
+  ) %>%
+  select(individual, group, value)
+
+empty_bar <- 3 
+to_add <- data.frame( matrix(NA, empty_bar * nlevels(datos_preparados$group), ncol(datos_preparados)) )
+colnames(to_add) <- colnames(datos_preparados)
+to_add$group <- rep(levels(datos_preparados$group), each = empty_bar)
+
+data_plot_final <- rbind(datos_preparados, to_add) %>% 
+  arrange(group)
+data_plot_final$id <- seq(1, nrow(data_plot_final))
+
+label_data <- data_plot_final
+number_of_bar <- nrow(label_data)
+angle <- 90 - 360 * (label_data$id - 0.5) / number_of_bar 
+label_data$hjust <- ifelse(angle < -90, 1, 0)
+label_data$angle <- ifelse(angle < -90, angle + 180, angle) 
+
+base_data <- data_plot_final %>%
+  group_by(group) %>%
+  summarize(start = min(id), end = max(id) - empty_bar) %>%
+  rowwise() %>%
+  mutate(title = mean(c(start, end))) 
+ 
+etiquetas_grupo_largo <- c(
+  "A" = "6 a 13 años", 
+  "B" = "14 a 39 años", 
+  "C" = "40 a 64 años", 
+  "D" = "65 años y más"
+)
+base_data$group_label <- etiquetas_grupo_largo[base_data$group]
+
+etiquetas_barra_largo <- c(
+  "0" = "0 años",
+  "1" = "1 a 14 años", 
+  "2" = "15 a 39 años", 
+  "3" = "40 a 64 años", 
+  "4" = "65 años y más"
+)
+label_data <- label_data %>%
+  mutate(individual_label = etiquetas_barra_largo[individual])
+
+max_value <- max(data_plot_final$value, na.rm = TRUE)
+plot_limit <- 1.1 * max_value 
+
+valor_25 <- max_value * 0.25
+valor_50 <- max_value * 0.50
+valor_75 <- max_value * 0.75
+valor_100 <- max_value * 1.00 
+
+etiquetas_valores <- c(valor_25, valor_50, valor_75, valor_100)
+etiquetas_formato <- scales::comma(etiquetas_valores, accuracy = 1)
+
+
+suppressWarnings({
+  p <- ggplot(data_plot_final, aes(x = as.factor(id), y = value, fill = group)) +
+    
+    scale_x_discrete(expand = c(0, 0)) +
+    
+    scale_fill_manual(
+      values = c("A" = "red", "B" = "lightgreen", "C" = "turquoise", "D" = "purple"), 
+      labels = etiquetas_grupo_largo 
+    ) +
+    
+    # Líneas de Referencia
+    geom_segment(data = base_data, aes(x = start, y = max_value * 0.75, xend = end, yend = max_value * 0.75), 
+                 colour = "lightgrey", alpha = 0.8, linewidth = 0.3, inherit.aes = FALSE) +
+    geom_segment(data = base_data, aes(x = start, y = max_value * 0.50, xend = end, yend = max_value * 0.50), 
+                 colour = "lightgrey", alpha = 0.8, linewidth = 0.3, inherit.aes = FALSE) +
+    geom_segment(data = base_data, aes(x = start, y = max_value * 0.25, xend = end, yend = max_value * 0.25), 
+                 colour = "lightgrey", alpha = 0.8, linewidth = 0.3, inherit.aes = FALSE) +
+    
+    geom_bar(stat = "identity", alpha = 0.8) +
+    
+    ylim(-0.3 * plot_limit, plot_limit) + 
+    
+    coord_polar() +
+    
+    theme_minimal() +
+    theme(
+      aspect.ratio = 1,
+      plot.title = element_text(hjust = 0.5, face = "bold"), 
+      legend.position = "right", 
+      legend.title = element_text(face = "bold"),
+      
+      axis.text = element_blank(),
+      axis.title = element_blank(),
+      panel.grid = element_blank(),
+      
+      plot.margin = unit(rep(0.1, 4), "cm") 
+    ) +
+    
+    annotate(
+      "text", 
+      x = rep(max(data_plot_final$id, na.rm = TRUE), 4), 
+      y = etiquetas_valores, 
+      label = etiquetas_formato, 
+      color = "grey", size = 2.5, angle = 0, fontface = "bold", hjust = 1 
+    ) +
+    
+    geom_text(data = label_data, aes(x = id, y = (value/4) + 0.35 * plot_limit, label = individual_label), 
+              color = "black", alpha = 0.8, size = 3, 
+              fontface = "bold", 
+              angle = label_data$angle, inherit.aes = FALSE) +
+    
+    geom_segment(data = base_data, aes(x = start, y = 0, xend = end, yend = 0), 
+                 colour = "black", alpha = 0.8, linewidth = 0.6, inherit.aes = FALSE) +
+    
+    labs(
+      title = "Edad de inicio de la Dificultad segun grupo de edad",
+      fill = "Grupo de Edad", 
+      x = "", y = ""
+    )
+  
+  print(p)
+})
+```
+
+```{r}
+# Cargar librerías necesarias
+library(readr)
+library(dplyr)
+library(ggplot2)
+
+# Cargar la base de datos
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+# Reemplazar los códigos numéricos por sus descripciones y eliminar vacíos o NA
+datos <- datos %>%
+  filter(!is.na(pc03) & pc03 != "") %>%
+  mutate(pc03 = as.numeric(pc03)) %>%
+  mutate(pc03 = case_when(
+    pc03 == 1 ~ "Accidente (tránsito, doméstico, laboral, deportivo, etc.)",
+    pc03 == 2 ~ "Problemas en el parto / enfermedad de la madre durante el embarazo",
+    pc03 == 3 ~ "Problemas asociados a la vejez",
+    pc03 == 4 ~ "Enfermedad / síndrome",
+    pc03 == 5 ~ "Otra causa",
+    pc03 == 9 ~ "Ignorado",
+    TRUE ~ NA_character_
+  )) %>%
+  filter(!is.na(pc03))
+
+# Contar la cantidad de casos por causa
+causas <- datos %>%
+  group_by(pc03) %>%
+  summarise(Cantidad = n()) %>%
+  arrange(desc(Cantidad)) %>%
+  mutate(fraccion = Cantidad / sum(Cantidad),
+         ymax = cumsum(fraccion),
+         ymin = c(0, head(ymax, n = -1)))
+
+# Crear gráfico de dona
+ggplot(causas, aes(ymax = ymax, ymin = ymin, xmax = 4, xmin = 3, fill = pc03)) +
+  geom_rect(color = "white") +
+  coord_polar(theta = "y") +
+  xlim(c(2, 4)) +
+  theme_void() +
+  scale_fill_brewer(palette = "Set3") +
+  labs(
+    title = "Causa de la dificultad",
+    fill = "Causa"
+  ) +
+  theme(
+    plot.title = element_text(size = 16, face = "bold", hjust = 0.5),
+    legend.position = "right"
+  )
+
+
+```
+
+```{r}
+
+# 📚 Librerías necesarias
+library(fmsb)
+library(dplyr)
+library(readr)
+library(tidyr)
+
+# 📂 Cargar datos
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+# 🧹 Filtrar mayores de 14 años y quitar NA en PC26
+datos_PC26 <- datos %>%
+  filter(!is.na(PC26)) %>%
+  filter(edad_agrupada %in% c(3,4,5)) %>%
+  mutate(
+    Edad = factor(edad_agrupada,
+                  levels = c(3,4,5),
+                  labels = c("14 a 39 años","40 a 64 años","65 años y más"))
+  )
+
+# 🧮 Contar cantidad por motivo y grupo de edad
+conteo_PC26 <- datos_PC26 %>%
+  group_by(Edad, PC26) %>%
+  summarise(Conteo = n(), .groups="drop") %>%
+  complete(Edad, PC26 = 1:9, fill = list(Conteo = 0)) %>%
+  arrange(Edad, PC26)
+
+# 📋 Motivos
+significados <- c(
+  "Buscó mucho tiempo y no consiguió/se cansó de buscar trabajo",
+  "Cree que no va a conseguir trabajo a causa de la dificultad",
+  "Problemas de accesibilidad en la vía pública, transporte, edificios, etc.",
+  "Es estudiante",
+  "Se dedica al cuidado del hogar",
+  "Tiene una pensión por dificultad/invalidez y no quiere perder los beneficios",
+  "Es jubilada(o) o pensionada(o)",
+  "No quiere/no necesita trabajar",
+  "Otro motivo"
+)
+
+motivos_con_num <- paste0(1:9, " - ", significados)
+
+# 🧾 Preparar datos para fmsb
+radar_data <- conteo_PC26 %>%
+  pivot_wider(names_from = PC26, values_from = Conteo, values_fill = 0) %>%
+  as.data.frame()
+
+# ✅ Calcular correctamente los valores máximo y mínimo
+max_vals <- as.data.frame(matrix(rep(max(radar_data[,-1]), ncol(radar_data)-1), nrow = 1))
+min_vals <- as.data.frame(matrix(rep(0, ncol(radar_data)-1), nrow = 1))
+colnames(max_vals) <- colnames(min_vals) <- names(radar_data)[-1]
+
+# 🧩 Combinar todo en el formato fmsb
+radar_final <- rbind(max_vals, min_vals, radar_data[,-1])
+rownames(radar_final) <- c("max", "min", radar_data$Edad)
+
+# 🎨 Colores por grupo de edad
+colores_linea <- c("steelblue", "darkorange", "pink")
+colores_relleno <- c(
+  rgb(135,206,250, maxColorValue=255, alpha=80),
+  rgb(255,140,0, maxColorValue=255, alpha=80),
+  rgb(255, 182, 193, maxColorValue=255, alpha=80)
+)
+
+# — Ajustar márgenes para que quepa la leyenda y etiquetas
+opar <- par(no.readonly = TRUE)
+par(mar = c(1, 1, 4, 12))  # más espacio a la derecha
+par(xpd = NA)
+
+# 📊 Gráfico radar (las tres telarañas superpuestas)
+radarchart(
+  radar_final,
+  axistype = 1,
+  pcol = colores_linea,
+  pfcol = colores_relleno,
+  plwd = 2,
+  plty = 1,
+  cglcol = "grey",
+  cglty = 1,
+  cglwd = 0.8,
+  axislabcol = "grey30",
+  vlcex = 0.8,
+  title = "Motivo principal por el que no buscó trabajo (por grupo de edad)"
+)
+
+# 💬 Etiquetas de motivos (a la derecha, con números)
+text_x_pos <- 1.9
+text_y_pos <- seq(0.9, -0.9, length.out = length(motivos_con_num))
+text(x = rep(text_x_pos, length(text_y_pos)), y = text_y_pos,
+     labels = motivos_con_num, adj = 0, cex = 0.7)
+
+# 🧭 Etiquetas dentro del gráfico para cada telaraña (por grupo de edad)
+leyenda_edades <- paste0(
+                         c("14 a 39 años","40 a 64 años","65 años y más"))
+
+# Posiciones aproximadas para cada grupo (ajustables)
+text(0, 1.3,   labels = leyenda_edades[1], col = colores_linea[1], cex = 0.9, font = 2)
+text(-1.3, -0.8, labels = leyenda_edades[2], col = colores_linea[2], cex = 0.9, font = 2)
+text(1.3, -1.0,  labels = leyenda_edades[3], col = colores_linea[3], cex = 0.9, font = 2)
+
+# ✅ Restaurar parámetros gráficos originales
+par(opar)
+
+```
+
+
+```{r}
+# 📚 Librerías
+library(dplyr)
+library(readr)
+library(ggplot2)
+
+# 📂 Cargar datos
+datos <- read_csv2("C:\\Users\\enzoo\\Desktop\\UTN\\3er_Año\\probabilidad_aplicada\\base_estudio_discapacidad_2018\\base_estudio_discapacidad_2018.csv")
+
+# 🧹 Filtrar NA en pa04 y edad_agrupada
+datos_piramide <- datos %>%
+  filter(!is.na(pa04), !is.na(edad_agrupada)) %>%
+  mutate(
+    Sexo = factor(pa04,
+                  levels = c(1,2),
+                  labels = c("Varón", "Mujer")),
+    Edad = factor(edad_agrupada,
+                  levels = 1:5,
+                  labels = c("0 a 5 años", "6 a 13 años", "14 a 39 años", 
+                             "40 a 64 años", "65 años y más"))
+  )
+
+# 🧮 Contar cantidad por sexo y grupo de edad
+conteo <- datos_piramide %>%
+  group_by(Edad, Sexo) %>%
+  summarise(Conteo = n(), .groups="drop")
+
+# 🔢 Para pirámide: Varones en negativo
+conteo <- conteo %>%
+  mutate(Conteo_piramide = ifelse(Sexo == "Varón", -Conteo, Conteo))
+
+# 🔹 Calcular máximo absoluto
+max_val <- max(conteo$Conteo)
+
+# 🔹 Generar marcas automáticas (aprox. 5-6 divisiones)
+num_marcas <- 6
+breaks_seq <- seq(-max_val, max_val, length.out = num_marcas)
+
+# 🔹 Gráfico de pirámide
+ggplot(conteo, aes(x = Edad, y = Conteo_piramide, fill = Sexo)) +
+  geom_bar(stat="identity", width=0.7) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = abs,
+    breaks = breaks_seq
+  ) +
+  scale_fill_manual(values = c("blue", "red")) +
+  theme_minimal(base_size = 12) +
+  labs(
+    title = "Población según grupo de edad y sexo",
+    x = "Grupo de edad",
+    y = "Cantidad de personas",
+    fill = "Sexo"
+  ) +
+  theme(
+    axis.text = element_text(size=12),
+    axis.title = element_text(size=14),
+    legend.title = element_text(size=12),
+    legend.text = element_text(size=10)
+  )
+
 ```
